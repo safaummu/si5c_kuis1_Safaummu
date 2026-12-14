@@ -1,17 +1,28 @@
+
 const express = require('express');
 const router = express.Router();
 
 const gymMemberController = require('../controllers/gymMemberController');
-const cekApiKey = require('../middlewares/cekApiKey');
+const { authenticate, authorize } = require('../middlewares/auth');
 
+// Semua route membutuhkan JWT
+router.use(authenticate);
+
+// GET
 router.get('/', gymMemberController.getAll);
-
 router.get('/:id', gymMemberController.getById);
 
-router.post('/', cekApiKey, gymMemberController.create);
+// CREATE
+router.post('/', gymMemberController.create);
 
-router.put('/:id', cekApiKey, gymMemberController.update);
+// UPDATE
+router.put('/:id', gymMemberController.update);
 
-router.delete('/:id', cekApiKey, gymMemberController.remove);
+// DELETE hanya untuk admin
+router.delete(
+  '/:id',
+  authorize('admin'),
+  gymMemberController.remove
+);
 
 module.exports = router;

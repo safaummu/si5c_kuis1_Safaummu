@@ -1,10 +1,27 @@
+
 let gymMembers = [
-  { id: 1, nama: 'Rizky Maulana', jenisMembership: 'tahunan', aktif: 1 },
-  { id: 2, nama: 'Alya Putri', jenjang: 'harian', aktif: 1 },
-  { id: 3, nama: 'Fajar Ramadhan', jenjang: 'tahunan', aktif: 0}
+  {
+    id: 1,
+    nama: 'Rizky Maulana',
+    jenisMembership: 'tahunan',
+    aktif: 1
+  },
+  {
+    id: 2,
+    nama: 'Alya Putri',
+    jenisMembership: 'harian',
+    aktif: 1
+  },
+  {
+    id: 3,
+    nama: 'Fajar Ramadhan',
+    jenisMembership: 'tahunan',
+    aktif: 0
+  }
 ];
 
 let nextId = 4;
+
 const getAll = (jenisMembership) => {
   if (jenisMembership) {
     return gymMembers.filter(
@@ -21,17 +38,18 @@ const getById = (id) => {
 
 const create = (data) => {
   const baru = {
-    id: nextId++,
-    ...data
+    ...data,
+    id: nextId++
   };
 
   gymMembers.push(baru);
-
   return baru;
 };
 
 const update = (id, data) => {
-  const index = gymMembers.findIndex((member) => member.id === id);
+  const index = gymMembers.findIndex(
+    (member) => member.id === id
+  );
 
   if (index === -1) {
     return null;
@@ -47,14 +65,15 @@ const update = (id, data) => {
 };
 
 const remove = (id) => {
-  const index = gymMembers.findIndex((member) => member.id === id);
+  const index = gymMembers.findIndex(
+    (member) => member.id === id
+  );
 
   if (index === -1) {
     return false;
   }
 
   gymMembers.splice(index, 1);
-
   return true;
 };
 
