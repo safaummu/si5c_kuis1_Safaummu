@@ -1,26 +1,50 @@
-function errorHttp(status, message) {
-  const err = new Error(message);
-  err.status = status;
-  return err;
-}
 
 function notFoundHandler(req, res) {
-  res.status(404).json({ message: `Rute ${req.method} ${req.originalUrl} tidak ditemukan` });
+  res.status(404).json({
+    message: 'Endpoint tidak ditemukan'
+  });
 }
 
 function errorHandler(err, req, res, next) {
-  if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({ message: 'Format JSON tidak valid' });
+  console.error(err.message);
+
+  if (err.statusCode) {
+    return res.status(err.statusCode).json({
+      message: err.message
+    });
   }
 
-  const status = err.status || 500;
-
-  if (status === 500) {
-    console.error(err.stack);
-    return res.status(500).json({ message: 'Terjadi kesalahan pada server' });
+  if (err.name === 'ValidationError') {
+    return res.status(400).json({
+      message: 'Data yang dikirim tidak valid'
+    });
   }
 
-  res.status(status).json({ message: err.message });
+  if (err.name === 'CastError') {
+    return res.status(400).json({
+      message: 'ID tidak valid'
+    });
+  }
+
+  if (err.code === 11000) {
+    return res.status(409).json({
+      message: 'Data sudah terdaftar'
+    });
+  }
+
+  res.status(500).json({
+    message: 'Terjadi kesalahan pada server'
+  });
 }
 
-module.exports = { errorHttp, notFoundHandler, errorHandler };
+function errorHttp(statusCode, message) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+module.exports = {
+  notFoundHandler,
+  errorHandler,
+  errorHttp
+};

@@ -14,56 +14,40 @@ const {
 
 const gymMemberRoutes = require('./routes/gymMemberRoutes');
 const authRoutes = require('./routes/authRoutes');
-const userModel = require('./models/userModel');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  throw new Error('JWT_SECRET minimal 32 karakter');
-}
-
 app.use(logger);
 
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key']
+  origin: process.env.CORS_ORIGIN || 'http://localhost:5173'
 }));
 
 app.use(express.json());
 
-// Route dasar
 app.get('/', (req, res) => {
   res.json({
-    message: 'Server Express.js berjalan!',
+    message: 'RESTful API Gym Members berjalan',
     npm: '2428240131'
   });
 });
 
-// Route autentikasi
+// Route autentikasi User
 app.use('/auth', authRoutes);
 
-// Route gym members
+// Route data Member Gym
 app.use('/gym-members', gymMemberRoutes);
 
-// Handler error
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-// Jalankan server setelah database terhubung
 const startServer = async () => {
-  try {
-    await connectDB();
-    await userModel.seedAdmin();
+  await connectDB();
 
-    app.listen(PORT, () => {
-      console.log(`Server berjalan di http://localhost:${PORT}`);
-    });
-  } catch (error) {
-    console.error('Gagal menjalankan server:', error.message);
-    process.exit(1);
-  }
+  app.listen(PORT, () => {
+    console.log(`Server berjalan di http://localhost:${PORT}`);
+  });
 };
 
 startServer();

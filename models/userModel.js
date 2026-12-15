@@ -1,86 +1,67 @@
-
-const fs = require('fs');
-const path = require('path');
+const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-const dataDir = path.join(__dirname, '../data');
-const filePath = path.join(dataDir, 'users.json');
+const userSchema = new mongoose.Schema({
+  nama: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  email: {
+    type: String,
+    required: true,
+    unique: true,
+    lowercase: true,
+    trim: true
+  },
+  passwordHash: {
+    type: String,
+    required: true
+  },
+  alamat: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
+  role: {
+    type: String,
+    enum: ['user', 'admin'],
+    default: 'user'
+  }
+}, { timestamps: true });
 
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
-}
-
-if (!fs.existsSync(filePath)) {
-  fs.writeFileSync(filePath, '[]');
-}
-
-const readUsers = () => {
-  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-};
-
-const saveUsers = (users) => {
-  fs.writeFileSync(filePath, JSON.stringify(users, null, 2));
-};
+const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 const findByEmail = (email) => {
   if (!email) return null;
-
-  return readUsers().find(
-    user => user.email === email.toLowerCase()
-  ) || null;
+  return User.findOne({ email: email.toLowerCase().trim() });
 };
 
-const findById = (id) => {
-  return readUsers().find(user => user.id === id) || null;
-};
+const findById = (id) => User.findById(id);
 
-const create = (data) => {
-  const users = readUsers();
-
-  const user = {
-    id: Date.now().toString(),
+const create = async (data) => {
+  const user = await User.create({
     nama: data.nama,
-    email: data.email.toLowerCase(),
-    passwordHash: bcrypt.hashSync(data.password, 10),
-    alamat: data.alamat || {},
-    role: 'user'
-  };
-
-  users.push(user);
-  saveUsers(users);
+    email: data.email,
+    passwordHash: await bcrypt.hash(data.password, 10),
+    alamat: data.alamat || {}
+  });
 
   return publicUser(user);
 };
 
 const verifyPassword = (user, password) => {
-  return bcrypt.compareSync(password, user.passwordHash);
+  return bcrypt.compare(password, user.passwordHash);
 };
 
 const publicUser = (user) => {
-  const { passwordHash, ...data } = user;
-  return data;
-};
-
-const seedAdmin = () => {
-  const email = process.env.ADMIN_EMAIL;
-  const password = process.env.ADMIN_PASSWORD;
-
-  if (!email || !password) return;
-
-  if (findByEmail(email)) return;
-
-  const users = readUsers();
-
-  users.push({
-    id: Date.now().toString(),
-    nama: process.env.ADMIN_NAME || 'Administrator',
-    email: email.toLowerCase(),
-    passwordHash: bcrypt.hashSync(password, 10),
-    alamat: {},
-    role: 'admin'
-  });
-
-  saveUsers(users);
+  if (!user) return null;
+  return {
+    id: user._id.toString(),
+    nama: user.nama,
+    email: user.email,
+    alamat: user.alamat,
+    role: user.role
+  };
 };
 
 module.exports = {
@@ -88,6 +69,5 @@ module.exports = {
   findById,
   create,
   verifyPassword,
-  publicUser,
-  seedAdmin
+  publicUser
 };

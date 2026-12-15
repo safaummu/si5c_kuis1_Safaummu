@@ -1,67 +1,85 @@
-
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 
 function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const location = useLocation();
+  const [form, setForm] = useState({
+    email: location.state?.email || '',
+    password: ''
+  });
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError('');
+    setLoading(true);
 
     try {
-      const response = await api.post('/auth/login', {
-        email,
-        password
-      });
-
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-
-      navigate('/');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Login gagal. Periksa email dan password.');
+      const response = await api.post('/auth/login', form);
+      localStorage.setItem('gym-members-token', response.data.token);
+      navigate('/', { replace: true });
+    } catch (requestError) {
+      console.error(requestError);
+      setError(
+        requestError.response?.data?.message ||
+        'Login gagal. Periksa koneksi API dan MongoDB.'
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={handleLogin}>
-        <div className="auth-icon">♡</div>
-        <h1>SELAMAT DATANG DIDUNIA SAFAA!</h1>
-        <p>Masuk untuk melihat data anggota gym</p>
+    <main className="form-page">
+      <section className="form-card">
+        <p className="form-subtitle">GYM MEMBERS MANAGEMENT</p>
+        <h1>Selamat datang kembali</h1>
+        <p className="form-description">Masuk dengan akun yang sudah terdaftar.</p>
 
-        {error && <div className="auth-error">{error}</div>}
+        {location.state?.notice && (
+          <p className="form-success" role="status">{location.state.notice}</p>
+        )}
 
-        <label>Email</label>
-        <input
-          type="email"
-          placeholder="Masukkan email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+            placeholder="nama@email.com"
+            autoComplete="email"
+            required
+          />
 
-        <label>Password</label>
-        <input
-          type="password"
-          placeholder="Masukkan password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            name="password"
+            value={form.password}
+            onChange={(event) => setForm({ ...form, password: event.target.value })}
+            placeholder="Masukkan password"
+            autoComplete="current-password"
+            required
+          />
 
-        <button type="submit">Login</button>
+          {error && <p className="form-error" role="alert">{error}</p>}
 
-        <div className="auth-link">
-          anda belum punya akun? <Link to="/register">Daftar di sini</Link>
-        </div>
-      </form>
-    </div>
+          <button className="button button-primary" type="submit" disabled={loading}>
+            {loading ? 'Memeriksa...' : 'Masuk'}
+          </button>
+        </form>
+
+        <p className="form-footer">
+          Belum punya akun? <Link to="/register">Buat akun</Link>
+        </p>
+      </section>
+    </main>
   );
 }
 

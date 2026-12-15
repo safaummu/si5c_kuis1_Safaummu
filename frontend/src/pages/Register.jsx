@@ -5,6 +5,7 @@ import api from '../services/api';
 
 function Register() {
   const navigate = useNavigate();
+
   const [form, setForm] = useState({
     nama: '',
     email: '',
@@ -13,7 +14,10 @@ function Register() {
       kota: ''
     }
   });
+
   const [error, setError] = useState('');
+  const [pesan, setPesan] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -34,73 +38,102 @@ function Register() {
     }
   };
 
-  const handleRegister = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setPesan('');
+
+    if (!form.nama || !form.email || !form.password) {
+      setError('Nama, email, dan password wajib diisi.');
+      return;
+    }
+
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) {
+      setError('Format email tidak valid.');
+      return;
+    }
+
+    if (form.password.length < 8) {
+      setError('Password minimal 8 karakter.');
+      return;
+    }
 
     try {
-      await api.post('/auth/register', form);
-      alert('Registrasi berhasil! Silakan login.');
-      navigate('/login');
+      setLoading(true);
+
+      const response = await api.post('/auth/register', form);
+
+      setPesan(response.data.message || 'Registrasi berhasil!');
+      navigate('/login', {
+        replace: true,
+        state: { email: form.email, notice: 'Akun berhasil dibuat. Silakan masuk.' }
+      });
+
     } catch (err) {
-      setError(err.response?.data?.message || 'Registrasi gagal.');
+      setError(
+        err.response?.data?.message || 'Registrasi gagal. Periksa koneksi API'
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="auth-page">
-      <form className="auth-card" onSubmit={handleRegister}>
-        <div className="auth-icon">✿</div>
-        <h1>buat akun baru</h1>
-        <p>Buat akun untuk bergabung dengan Gym Members</p>
+    <div className="form-page">
+      <div className="form-card">
+        <p className="form-subtitle">GYM MEMBERS MANAGEMENT</p>
+        <h2>Buat Akun</h2>
+        <p>Daftarkan akun untuk mengakses sistem Gym Members.</p>
 
-        {error && <div className="auth-error">{error}</div>}
+        <form onSubmit={handleSubmit}>
+          <label>Nama Lengkap</label>
+          <input
+            type="text"
+            name="nama"
+            value={form.nama}
+            onChange={handleChange}
+            placeholder="Masukkan nama lengkap"
+          />
 
-        <label>Nama Lengkap</label>
-        <input
-          name="nama"
-          placeholder="Nama lengkap"
-          value={form.nama}
-          onChange={handleChange}
-          required
-        />
+          <label>Email</label>
+          <input
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={handleChange}
+            placeholder="contoh@email.com"
+          />
 
-        <label>Email</label>
-        <input
-          type="email"
-          name="email"
-          placeholder="Email"
-          value={form.email}
-          onChange={handleChange}
-          required
-        />
+          <label>Password</label>
+          <input
+            type="password"
+            name="password"
+            value={form.password}
+            onChange={handleChange}
+            placeholder="Minimal 8 karakter"
+          />
 
-        <label>Password</label>
-        <input
-          type="password"
-          name="password"
-          placeholder="Minimal 4 karakter"
-          value={form.password}
-          onChange={handleChange}
-          minLength={4}
-          required
-        />
+          <label>Kota</label>
+          <input
+            type="text"
+            name="kota"
+            value={form.alamat.kota}
+            onChange={handleChange}
+            placeholder="Masukkan kota"
+          />
 
-        <label>Kota</label>
-        <input
-          name="kota"
-          placeholder="Kota tempat tinggal"
-          value={form.alamat.kota}
-          onChange={handleChange}
-          required
-        />
+          {error && <p className="form-error">{error}</p>}
+          {pesan && <p className="form-success">{pesan}</p>}
 
-        <button type="submit">Daftar</button>
+          <button type="submit" disabled={loading}>
+            {loading ? 'Mendaftarkan...' : 'Daftar Akun'}
+          </button>
+        </form>
 
-        <div className="auth-link">
-          Sudah punya akun? <Link to="/login">Login di sini</Link>
-        </div>
-      </form>
+        <p className="form-footer">
+          Sudah punya akun? <Link to="/login">Login</Link>
+        </p>
+      </div>
     </div>
   );
 }

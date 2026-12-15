@@ -2,7 +2,7 @@
 const jwt = require('jsonwebtoken');
 const userModel = require('../models/userModel');
 
-const authenticate = (req, res, next) => {
+const authenticate = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -11,15 +11,22 @@ const authenticate = (req, res, next) => {
     });
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.slice('Bearer '.length);
+  let decoded;
 
   try {
-    const decoded = jwt.verify(
+    decoded = jwt.verify(
       token,
       process.env.JWT_SECRET
     );
+  } catch (error) {
+    return res.status(401).json({
+      message: 'Token tidak valid atau sudah kedaluwarsa'
+    });
+  }
 
-    const user = userModel.findById(decoded.id);
+  try {
+    const user = await userModel.findById(decoded.id);
 
     if (!user) {
       return res.status(401).json({
@@ -30,9 +37,7 @@ const authenticate = (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    return res.status(401).json({
-      message: 'Token tidak valid atau sudah kedaluwarsa'
-    });
+    next(error);
   }
 };
 

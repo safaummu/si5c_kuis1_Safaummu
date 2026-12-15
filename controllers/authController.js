@@ -3,7 +3,7 @@ const userModel = require('../models/userModel');
 const { errorHttp } = require('../middlewares/errorHandler');
 
 // REGISTER
-exports.register = (req, res, next) => {
+exports.register = async (req, res, next) => {
   try {
     const { nama, email, password, alamat } = req.body;
 
@@ -23,11 +23,11 @@ exports.register = (req, res, next) => {
       );
     }
 
-    if (userModel.findByEmail(email)) {
+    if (await userModel.findByEmail(email)) {
       return next(errorHttp(409, 'Email sudah terdaftar'));
     }
 
-    const user = userModel.create({
+    const user = await userModel.create({
       nama,
       email,
       password,
@@ -44,7 +44,7 @@ exports.register = (req, res, next) => {
 };
 
 // LOGIN
-exports.login = (req, res, next) => {
+exports.login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
@@ -54,9 +54,9 @@ exports.login = (req, res, next) => {
       );
     }
 
-    const user = userModel.findByEmail(email);
+    const user = await userModel.findByEmail(email);
 
-    if (!user || !userModel.verifyPassword(user, password)) {
+    if (!user || !(await userModel.verifyPassword(user, password))) {
       return next(
         errorHttp(401, 'Email atau password salah')
       );
@@ -64,7 +64,7 @@ exports.login = (req, res, next) => {
 
     const token = jwt.sign(
       {
-        id: user.id,
+        id: user._id.toString(),
         email: user.email,
         role: user.role
       },
