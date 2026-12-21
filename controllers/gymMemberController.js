@@ -1,11 +1,28 @@
 
 const GymMember = require('../models/GymMember');
+const userModel = require('../models/userModel');
+const {
+  getMembershipExpiry,
+  isMembershipActive
+} = require('../utils/membership');
+
+const serializeMember = (member, includePhone) => {
+  const data = member.toObject();
+  data.tanggalExp = data.tanggalExp ||
+    getMembershipExpiry(data.tanggalDaftar, data.jenisMembership);
+  data.aktif = isMembershipActive(data);
+
+  if (!includePhone) delete data.noHp;
+  return data;
+};
 
 // GET semua anggota
 exports.getAll = async (req, res, next) => {
   try {
     const members = await GymMember.find().sort({ id: 1 });
-    res.json(members);
+    res.json(members.map((member) =>
+      serializeMember(member, req.user.role === 'owner')
+    ));
   } catch (error) {
     next(error);
   }
@@ -24,7 +41,7 @@ exports.getById = async (req, res, next) => {
       });
     }
 
-    res.json(member);
+    res.json(serializeMember(member, true));
   } catch (error) {
     next(error);
   }
@@ -41,13 +58,23 @@ exports.create = async (req, res, next) => {
       aktif
     } = req.body;
 
-    if (!nama || !noHp || !jenisMembership || !tanggalDaftar) {
+    if (
+      typeof nama !== 'string' || !nama.trim() ||
+      typeof noHp !== 'string' || !noHp.trim() ||
+      !jenisMembership || !tanggalDaftar
+    ) {
       return res.status(400).json({
         message: 'Semua data wajib diisi'
       });
     }
 
-    const noHpAda = await GymMember.findOne({ noHp });
+    if (!/^08\d{8,13}$/.test(noHp.trim())) {
+      return res.status(400).json({
+        message: 'Nomor HP harus diawali 08 dan berisi 10–15 digit.'
+      });
+    }
+
+    const noHpAda = await GymMember.findOne({ noHp: noHp.trim() });
 
     if (noHpAda) {
       return res.status(409).json({
@@ -59,10 +86,11 @@ exports.create = async (req, res, next) => {
 
     const member = await GymMember.create({
       id: (lastMember?.id || 0) + 1,
-      nama,
-      noHp,
+      nama: nama.trim(),
+      noHp: noHp.trim(),
       jenisMembership,
       tanggalDaftar,
+      tanggalExp: getMembershipExpiry(tanggalDaftar, jenisMembership),
       aktif: aktif === undefined ? true : aktif
     });
 
@@ -85,9 +113,19 @@ exports.update = async (req, res, next) => {
       });
     }
 
-    if (req.body.noHp) {
+    let updatedNoHp;
+    if (req.body.noHp !== undefined) {
+      if (
+        typeof req.body.noHp !== 'string' ||
+        !/^08\d{8,13}$/.test(req.body.noHp.trim())
+      ) {
+        return res.status(400).json({
+          message: 'Nomor HP harus diawali 08 dan berisi 10–15 digit.'
+        });
+      }
+      updatedNoHp = req.body.noHp.trim();
       const noHpAda = await GymMember.findOne({
-        noHp: req.body.noHp,
+        noHp: updatedNoHp,
         id: { $ne: Number(req.params.id) }
       });
 
@@ -98,10 +136,27 @@ exports.update = async (req, res, next) => {
       }
     }
 
-    Object.assign(member, req.body);
+    if (req.body.nama !== undefined) {
+      if (typeof req.body.nama !== 'string' || !req.body.nama.trim()) {
+        return res.status(400).json({ message: 'Nama anggota tidak valid.' });
+      }
+      member.nama = req.body.nama.trim();
+    }
+    if (updatedNoHp !== undefined) member.noHp = updatedNoHp;
+    if (req.body.jenisMembership !== undefined) {
+      member.jenisMembership = req.body.jenisMembership;
+    }
+    if (req.body.tanggalDaftar !== undefined) {
+      member.tanggalDaftar = req.body.tanggalDaftar;
+    }
+    if (req.body.aktif !== undefined) member.aktif = req.body.aktif;
+    member.tanggalExp = getMembershipExpiry(
+      member.tanggalDaftar,
+      member.jenisMembership
+    );
     await member.save();
 
-    res.json(member);
+    res.json(serializeMember(member, true));
   } catch (error) {
     next(error);
   }
@@ -119,6 +174,8 @@ exports.remove = async (req, res, next) => {
         message: 'Anggota tidak ditemukan'
       });
     }
+
+    await userModel.unlinkGymMember(member._id);
 
     res.json({
       message: 'Anggota berhasil dihapus'

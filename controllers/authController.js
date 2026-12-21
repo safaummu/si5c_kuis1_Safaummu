@@ -1,16 +1,26 @@
 const jwt = require('jsonwebtoken');
 const userModel = require('../models/userModel');
+const GymMember = require('../models/GymMember');
 const { errorHttp } = require('../middlewares/errorHandler');
 
 // REGISTER
 exports.register = async (req, res, next) => {
   try {
-    const { nama, email, password, alamat } = req.body;
+    const { nama, noHp, email, password, alamat } = req.body;
 
-    if (!nama || !email || !password) {
+    if (
+      typeof nama !== 'string' || !nama.trim() ||
+      typeof noHp !== 'string' || !noHp.trim() ||
+      typeof email !== 'string' || !email.trim() ||
+      typeof password !== 'string' || !password
+    ) {
       return next(
-        errorHttp(400, 'Nama, email, dan password wajib diisi')
+        errorHttp(400, 'Nama, nomor HP, email, dan password wajib diisi')
       );
+    }
+
+    if (!/^08\d{8,13}$/.test(noHp.trim())) {
+      return next(errorHttp(400, 'Nomor HP harus diawali 08 dan berisi 10–15 digit.'));
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -27,16 +37,74 @@ exports.register = async (req, res, next) => {
       return next(errorHttp(409, 'Email sudah terdaftar'));
     }
 
+    const member = await GymMember.findOne({ noHp: noHp.trim() });
+    if (
+      !member ||
+      member.nama.trim().toLowerCase() !== nama.trim().toLowerCase()
+    ) {
+      return next(errorHttp(
+        400,
+        'Nama dan nomor HP harus sesuai dengan data yang didaftarkan pemilik.'
+      ));
+    }
+
+    if (await userModel.findByGymMemberId(member._id)) {
+      return next(errorHttp(409, 'Data anggota ini sudah terhubung ke akun.'));
+    }
+
     const user = await userModel.create({
-      nama,
+      nama: nama.trim(),
       email,
       password,
-      alamat
+      alamat,
+      gymMemberId: member._id
     });
 
     res.status(201).json({
       message: 'Registrasi berhasil',
       data: user
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+exports.linkMember = async (req, res, next) => {
+  try {
+    const { nama, noHp } = req.body;
+
+    if (req.user.gymMemberId) {
+      return next(errorHttp(409, 'Akun ini sudah terhubung dengan data anggota.'));
+    }
+
+    if (
+      typeof nama !== 'string' || !nama.trim() ||
+      typeof noHp !== 'string' || !noHp.trim()
+    ) {
+      return next(errorHttp(400, 'Nama dan nomor HP wajib diisi.'));
+    }
+
+    const member = await GymMember.findOne({ noHp: noHp.trim() });
+    if (
+      !member ||
+      member.nama.trim().toLowerCase() !== nama.trim().toLowerCase()
+    ) {
+      return next(errorHttp(
+        400,
+        'Nama dan nomor HP harus sesuai dengan data yang didaftarkan pemilik.'
+      ));
+    }
+
+    if (await userModel.findByGymMemberId(member._id)) {
+      return next(errorHttp(409, 'Data anggota ini sudah terhubung ke akun lain.'));
+    }
+
+    req.user.gymMemberId = member._id;
+    await req.user.save();
+
+    res.json({
+      message: 'Akun berhasil dihubungkan dengan data anggota.',
+      data: userModel.publicUser(req.user)
     });
   } catch (error) {
     next(error);

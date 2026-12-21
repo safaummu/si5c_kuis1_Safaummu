@@ -22,6 +22,12 @@ const userSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.Mixed,
     default: {}
   },
+  gymMemberId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'GymMember',
+    unique: true,
+    sparse: true
+  },
   role: {
     type: String,
     enum: ['owner', 'member'],
@@ -43,7 +49,8 @@ const create = async (data) => {
     nama: data.nama,
     email: data.email,
     passwordHash: await bcrypt.hash(data.password, 10),
-    alamat: data.alamat || {}
+    alamat: data.alamat || {},
+    gymMemberId: data.gymMemberId
   });
 
   return publicUser(user);
@@ -90,15 +97,22 @@ const publicUser = (user) => {
     nama: user.nama,
     email: user.email,
     alamat: user.alamat,
-    role: user.role
+    role: user.role,
+    gymMemberId: user.gymMemberId?.toString() || null
   };
 };
+
+const findByGymMemberId = (gymMemberId) => User.findOne({ gymMemberId });
+const unlinkGymMember = (gymMemberId) =>
+  User.updateOne({ gymMemberId }, { $unset: { gymMemberId: 1 } });
 
 module.exports = {
   findByEmail,
   findById,
+  findByGymMemberId,
   create,
   ensureOwner,
   verifyPassword,
-  publicUser
+  publicUser,
+  unlinkGymMember
 };

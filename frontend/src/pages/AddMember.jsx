@@ -107,6 +107,9 @@ function AddMember() {
             ? 'Perbarui informasi anggota sesuai data terbaru.'
             : 'Lengkapi informasi berikut untuk mendaftarkan anggota baru.'}
         </p>
+        <p className="form-hint">
+          Tanggal berakhir membership dihitung otomatis dari tanggal daftar dan jenis paket.
+        </p>
 
         {loading ? (
           <p className="message">Memuat data anggota...</p>

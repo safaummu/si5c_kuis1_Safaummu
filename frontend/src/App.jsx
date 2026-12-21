@@ -6,6 +6,7 @@ import MemberList from './pages/MemberList';
 import Register from './pages/Register';
 import AddMember from './pages/AddMember';
 import Login from './pages/Login';
+import Attendance from './pages/Attendance';
 
 import './App.css';
 
@@ -53,6 +54,14 @@ function App() {
           element={
             <RequireRole roles={['owner']}>
               <AddMember />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/attendance"
+          element={
+            <RequireRole roles={['owner', 'member']}>
+              <Attendance />
             </RequireRole>
           }
         />

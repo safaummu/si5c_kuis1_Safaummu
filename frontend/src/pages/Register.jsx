@@ -8,6 +8,7 @@ function Register() {
 
   const [form, setForm] = useState({
     nama: '',
+    noHp: '',
     email: '',
     password: '',
     alamat: {
@@ -43,8 +44,13 @@ function Register() {
     setError('');
     setPesan('');
 
-    if (!form.nama || !form.email || !form.password) {
-      setError('Nama, email, dan password wajib diisi.');
+    if (!form.nama || !form.noHp || !form.email || !form.password) {
+      setError('Nama, nomor HP, email, dan password wajib diisi.');
+      return;
+    }
+
+    if (!/^08\d{8,13}$/.test(form.noHp)) {
+      setError('Nomor HP harus diawali 08 dan berisi 10–15 digit.');
       return;
     }
 
@@ -86,35 +92,62 @@ function Register() {
         <p>Daftarkan akun untuk mengakses sistem Gym Members.</p>
 
         <form onSubmit={handleSubmit}>
-          <label>Nama Lengkap</label>
+          <label htmlFor="nama">Nama Lengkap</label>
           <input
+            id="nama"
             type="text"
             name="nama"
             value={form.nama}
             onChange={handleChange}
             placeholder="Masukkan nama lengkap"
+            autoComplete="name"
+            required
           />
 
-          <label>Email</label>
+          <label htmlFor="noHp">Nomor HP yang didaftarkan ke gym</label>
           <input
+            id="noHp"
+            type="tel"
+            name="noHp"
+            value={form.noHp}
+            onChange={handleChange}
+            placeholder="08xxxxxxxxxx"
+            autoComplete="tel"
+            inputMode="numeric"
+            required
+          />
+
+          <p className="form-hint">
+            Nama dan nomor HP harus sesuai dengan data pemilik. Nomor HP hanya untuk mencocokkan akun, bukan untuk absensi.
+          </p>
+
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
             type="email"
             name="email"
             value={form.email}
             onChange={handleChange}
             placeholder="contoh@email.com"
+            autoComplete="email"
+            required
           />
 
-          <label>Password</label>
+          <label htmlFor="password">Password</label>
           <input
+            id="password"
             type="password"
             name="password"
             value={form.password}
             onChange={handleChange}
             placeholder="Minimal 8 karakter"
+            autoComplete="new-password"
+            required
           />
 
-          <label>Kota</label>
+          <label htmlFor="kota">Kota</label>
           <input
+            id="kota"
             type="text"
             name="kota"
             value={form.alamat.kota}

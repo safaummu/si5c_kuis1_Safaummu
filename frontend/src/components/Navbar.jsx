@@ -16,11 +16,13 @@ function Navbar() {
     <header className="navbar">
       <Link to="/" className="navbar-brand" aria-label="Gym Members, beranda">
         <span className="navbar-logo" aria-hidden="true">G</span>
-        <span>Gym Members</span>
+        <span className="navbar-brand-name">Gym Members</span>
+        <span className="navbar-owner-name">Safa Ummu Najwa · 2428240131</span>
       </Link>
 
       <nav className="navbar-links" aria-label="Navigasi utama">
         {isLoggedIn && <NavLink to="/" end>Data anggota</NavLink>}
+        {isLoggedIn && <NavLink to="/attendance">Kehadiran</NavLink>}
         {role === 'owner' && <NavLink to="/members/new">Tambah member</NavLink>}
       </nav>
 

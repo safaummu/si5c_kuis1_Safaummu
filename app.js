@@ -14,7 +14,9 @@ const {
 
 const gymMemberRoutes = require('./routes/gymMemberRoutes');
 const authRoutes = require('./routes/authRoutes');
+const attendanceRoutes = require('./routes/attendanceRoutes');
 const userModel = require('./models/userModel');
+const migrateMembershipExpiry = require('./utils/migrateMembershipExpiry');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -36,6 +38,7 @@ app.get('/', (req, res) => {
 
 // Route autentikasi User
 app.use('/auth', authRoutes);
+app.use('/attendance', attendanceRoutes);
 
 // Route data Member Gym
 app.use('/gym-members', gymMemberRoutes);
@@ -45,6 +48,7 @@ app.use(errorHandler);
 
 const startServer = async () => {
   await connectDB();
+  await migrateMembershipExpiry();
   await userModel.ensureOwner();
 
   app.listen(PORT, () => {
@@ -52,4 +56,7 @@ const startServer = async () => {
   });
 };
 
-startServer();
+startServer().catch((error) => {
+  console.error('Server gagal dijalankan:', error.message);
+  process.exit(1);
+});

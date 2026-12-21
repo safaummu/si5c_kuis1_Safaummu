@@ -6,6 +6,16 @@ const loadErrorMessage = (requestError) =>
   requestError.response?.data?.message ||
   'Data anggota gagal dimuat. Periksa koneksi API dan MongoDB.';
 
+const formatDate = (date) => {
+  if (!date) return '—';
+  return new Intl.DateTimeFormat('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(`${date}T00:00:00Z`));
+};
+
 function MemberList() {
   const location = useLocation();
   const isOwner = localStorage.getItem('gym-members-role') === 'owner';
@@ -13,6 +23,17 @@ function MemberList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [search, setSearch] = useState('');
+
+  const activeCount = members.filter((member) => member.aktif).length;
+  const inactiveCount = members.length - activeCount;
+  const filteredMembers = members.filter((member) => {
+    const query = search.trim().toLowerCase();
+    return !query ||
+      String(member.nama || '').toLowerCase().includes(query) ||
+    (isOwner && String(member.noHp || '').includes(query));
+  });
+  const statsUnavailable = loading || Boolean(error);
 
   const getMembers = useCallback(async () => {
     setLoading(true);
@@ -74,17 +95,60 @@ function MemberList() {
 
   return (
     <main className="page-content">
-      <section className="page-heading">
-        <div>
-          <span className="section-label">GYM MEMBERS MANAGEMENT</span>
-          <h1>Data Anggota</h1>
-          <p>Kelola informasi keanggotaan dengan mudah dan teratur.</p>
+      <section className="dashboard-welcome">
+        <div className="welcome-copy">
+          <span className="welcome-eyebrow">
+            {new Intl.DateTimeFormat('id-ID', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            }).format(new Date())}
+          </span>
+          <h1>Selamat datang, {isOwner ? 'Safa' : 'Anggota'}.</h1>
+          <p>
+            {isOwner
+              ? 'Pantau aktivitas gym dan kelola data anggota dari satu tempat.'
+              : 'Temukan informasi keanggotaan gym dengan mudah.'}
+          </p>
+          {isOwner && (
+            <Link className="welcome-action" to="/members/new">
+              <span aria-hidden="true">+</span> Tambah anggota
+            </Link>
+          )}
         </div>
+        <div className="welcome-art" aria-hidden="true">
+          <span className="art-ring art-ring-one" />
+          <span className="art-ring art-ring-two" />
+          <span className="art-figure">G</span>
+        </div>
+      </section>
 
-        <div className="total-card">
-          <small>Total anggota</small>
-          <strong>{loading ? '—' : members.length}</strong>
-        </div>
+      <section className="dashboard-stats" aria-label="Ringkasan anggota">
+        <article className="stat-card">
+          <div className="stat-icon stat-icon-total" aria-hidden="true">01</div>
+          <div>
+            <span>Total anggota</span>
+            <strong>{statsUnavailable ? '—' : members.length}</strong>
+            <small>Anggota terdaftar</small>
+          </div>
+        </article>
+        <article className="stat-card">
+          <div className="stat-icon stat-icon-active" aria-hidden="true">✓</div>
+          <div>
+            <span>Anggota aktif</span>
+            <strong>{statsUnavailable ? '—' : activeCount}</strong>
+            <small>Status keanggotaan aktif</small>
+          </div>
+        </article>
+        <article className="stat-card">
+          <div className="stat-icon stat-icon-inactive" aria-hidden="true">–</div>
+          <div>
+            <span>Belum aktif</span>
+            <strong>{statsUnavailable ? '—' : inactiveCount}</strong>
+            <small>Perlu tindak lanjut</small>
+          </div>
+        </article>
       </section>
 
       <section className="member-section" aria-labelledby="member-list-title">
@@ -93,14 +157,28 @@ function MemberList() {
             <h2 id="member-list-title">Daftar member</h2>
             <p>Informasi anggota yang tersimpan di database.</p>
           </div>
-          <button
-            className="button button-secondary"
-            type="button"
-            onClick={getMembers}
-            disabled={loading}
-          >
-            {loading ? 'Memuat...' : 'Muat ulang'}
-          </button>
+          <div className="list-tools">
+            <label className="member-search">
+              <span className="search-icon" aria-hidden="true">⌕</span>
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={isOwner ? 'Cari nama atau nomor HP' : 'Cari nama anggota'}
+                aria-label={isOwner
+                  ? 'Cari anggota berdasarkan nama atau nomor HP'
+                  : 'Cari anggota berdasarkan nama'}
+              />
+            </label>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={getMembers}
+              disabled={loading}
+            >
+              {loading ? 'Memuat...' : 'Muat ulang'}
+            </button>
+          </div>
         </div>
 
         {error && <p className="message error" role="alert">{error}</p>}
@@ -114,9 +192,10 @@ function MemberList() {
               <tr>
                 <th>ID</th>
                 <th>Nama</th>
-                <th>No. HP</th>
+                {isOwner && <th>No. HP</th>}
                 <th>Membership</th>
                 <th>Tanggal daftar</th>
+                <th>Tanggal berakhir</th>
                 <th>Status</th>
                 {isOwner && <th>Aksi</th>}
               </tr>
@@ -124,24 +203,27 @@ function MemberList() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={isOwner ? 7 : 6} className="empty-data">Memuat data anggota...</td>
+                  <td colSpan={isOwner ? 8 : 6} className="empty-data">Memuat data anggota...</td>
                 </tr>
-              ) : members.length === 0 ? (
+              ) : filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={isOwner ? 7 : 6} className="empty-data">
-                    Belum ada anggota. Tambahkan anggota pertama untuk memulai.
+                  <td colSpan={isOwner ? 8 : 6} className="empty-data">
+                    {members.length === 0
+                      ? 'Belum ada anggota. Tambahkan anggota pertama untuk memulai.'
+                      : 'Anggota tidak ditemukan. Coba kata kunci lain.'}
                   </td>
                 </tr>
               ) : (
-                members.map((member) => (
+                filteredMembers.map((member) => (
                   <tr key={member._id || member.id}>
                     <td className="member-id">{member.id}</td>
                     <td className="member-name">{member.nama}</td>
-                    <td>{member.noHp}</td>
+                    {isOwner && <td>{member.noHp}</td>}
                     <td>
                       <span className="membership">{member.jenisMembership}</span>
                     </td>
-                    <td>{member.tanggalDaftar}</td>
+                    <td>{formatDate(member.tanggalDaftar)}</td>
+                    <td>{formatDate(member.tanggalExp)}</td>
                     <td>
                       <span className={`status ${member.aktif ? 'active-status' : 'inactive-status'}`}>
                         {member.aktif ? 'Aktif' : 'Tidak aktif'}
@@ -172,7 +254,22 @@ function MemberList() {
         </div>
       </section>
 
-      <footer className="footer">Gym Members · Sistem Informasi</footer>
+      <section className="dashboard-note">
+        <div className="note-mark" aria-hidden="true">i</div>
+        <div>
+          <h2>{isOwner ? 'Kelola dengan lebih mudah' : 'Informasi keanggotaan'}</h2>
+          <p>
+            {isOwner
+              ? 'Data anggota dapat diperbarui kapan saja. Gunakan pencarian untuk menemukan anggota dengan cepat.'
+              : 'Daftar ini menampilkan informasi anggota gym. Hubungi pengelola jika ada data yang perlu diperbarui.'}
+          </p>
+        </div>
+        <span className={`note-status ${error ? 'note-status-error' : ''}`}>
+          <i /> {loading ? 'Memuat data' : error ? 'Koneksi bermasalah' : 'Data tersinkron'}
+        </span>
+      </section>
+
+      <footer className="footer">Gym Members · Sistem Informasi · {new Date().getFullYear()}</footer>
     </main>
   );
 }

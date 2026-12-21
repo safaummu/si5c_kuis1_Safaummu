@@ -25,6 +25,10 @@ const gymMemberSchema = new mongoose.Schema({
     required: true,
     match: /^\d{4}-\d{2}-\d{2}$/
   },
+  tanggalExp: {
+    type: String,
+    match: /^\d{4}-\d{2}-\d{2}$/
+  },
   aktif: {
     type: Boolean,
     default: true
