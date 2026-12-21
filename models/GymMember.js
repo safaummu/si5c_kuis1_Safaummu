@@ -31,4 +31,5 @@ const gymMemberSchema = new mongoose.Schema({
   }
 });
 
-module.exports = mongoose.model('GymMember', gymMemberSchema);
+module.exports = mongoose.models.GymMember ||
+  mongoose.model('GymMember', gymMemberSchema, 'gymmembers');
