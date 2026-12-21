@@ -3,11 +3,13 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const isLoggedIn = Boolean(localStorage.getItem('gym-members-token'));
+  const role = localStorage.getItem('gym-members-role');
+  const isLoggedIn = Boolean(localStorage.getItem('gym-members-token') && role);
 
   const logout = () => {
     localStorage.removeItem('gym-members-token');
-    navigate('/login');
+    localStorage.removeItem('gym-members-role');
+    navigate(role === 'owner' ? '/login/owner' : '/login/member');
   };
 
   return (
@@ -18,25 +20,35 @@ function Navbar() {
       </Link>
 
       <nav className="navbar-links" aria-label="Navigasi utama">
-        <NavLink to="/" end>Data anggota</NavLink>
-        <NavLink to="/members/new">Tambah member</NavLink>
+        {isLoggedIn && <NavLink to="/" end>Data anggota</NavLink>}
+        {role === 'owner' && <NavLink to="/members/new">Tambah member</NavLink>}
       </nav>
 
       <div className="navbar-right">
-        <span className="navbar-caption">Member management</span>
         {isLoggedIn ? (
-          <button className="nav-action" type="button" onClick={logout}>
-            Keluar
-          </button>
+          <>
+            <span className="navbar-caption">
+              {role === 'owner' ? 'Pemilik' : 'Anggota'}
+            </span>
+            <button className="nav-action" type="button" onClick={logout}>
+              Keluar
+            </button>
+          </>
         ) : (
           <>
             <Link
-              className={location.pathname === '/login' ? 'nav-action nav-action-active' : 'nav-action'}
-              to="/login"
+              className={location.pathname === '/login/owner' ? 'nav-action nav-action-active' : 'nav-action'}
+              to="/login/owner"
             >
-              Masuk
+              Masuk pemilik
             </Link>
-            <Link className="nav-register" to="/register">Buat akun</Link>
+            <Link
+              className={location.pathname === '/login/member' ? 'nav-action nav-action-active' : 'nav-action'}
+              to="/login/member"
+            >
+              Masuk anggota
+            </Link>
+            <Link className="nav-register" to="/register">Daftar anggota</Link>
           </>
         )}
       </div>

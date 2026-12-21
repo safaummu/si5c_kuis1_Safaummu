@@ -64,7 +64,7 @@ function Register() {
       const response = await api.post('/auth/register', form);
 
       setPesan(response.data.message || 'Registrasi berhasil!');
-      navigate('/login', {
+      navigate('/login/member', {
         replace: true,
         state: { email: form.email, notice: 'Akun berhasil dibuat. Silakan masuk.' }
       });
@@ -131,7 +131,7 @@ function Register() {
         </form>
 
         <p className="form-footer">
-          Sudah punya akun? <Link to="/login">Login</Link>
+          Sudah punya akun? <Link to="/login/member">Masuk anggota</Link>
         </p>
       </div>
     </div>

@@ -44,7 +44,7 @@ exports.register = async (req, res, next) => {
 };
 
 // LOGIN
-exports.login = async (req, res, next) => {
+const login = (expectedRole) => async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
@@ -60,6 +60,15 @@ exports.login = async (req, res, next) => {
       return next(
         errorHttp(401, 'Email atau password salah')
       );
+    }
+
+    if (user.role !== expectedRole) {
+      return next(errorHttp(
+        403,
+        expectedRole === 'owner'
+          ? 'Akun ini bukan akun pemilik. Gunakan halaman masuk anggota.'
+          : 'Akun ini bukan akun anggota. Gunakan halaman masuk pemilik.'
+      ));
     }
 
     const token = jwt.sign(
@@ -83,6 +92,9 @@ exports.login = async (req, res, next) => {
     next(error);
   }
 };
+
+exports.loginOwner = login('owner');
+exports.loginMember = login('member');
 
 // PROFIL PENGGUNA
 exports.me = (req, res) => {

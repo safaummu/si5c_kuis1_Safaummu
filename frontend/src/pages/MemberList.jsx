@@ -8,6 +8,7 @@ const loadErrorMessage = (requestError) =>
 
 function MemberList() {
   const location = useLocation();
+  const isOwner = localStorage.getItem('gym-members-role') === 'owner';
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -117,17 +118,17 @@ function MemberList() {
                 <th>Membership</th>
                 <th>Tanggal daftar</th>
                 <th>Status</th>
-                <th>Aksi</th>
+                {isOwner && <th>Aksi</th>}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="empty-data">Memuat data anggota...</td>
+                  <td colSpan={isOwner ? 7 : 6} className="empty-data">Memuat data anggota...</td>
                 </tr>
               ) : members.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="empty-data">
+                  <td colSpan={isOwner ? 7 : 6} className="empty-data">
                     Belum ada anggota. Tambahkan anggota pertama untuk memulai.
                   </td>
                 </tr>
@@ -146,21 +147,23 @@ function MemberList() {
                         {member.aktif ? 'Aktif' : 'Tidak aktif'}
                       </span>
                     </td>
-                    <td>
-                      <div className="row-actions">
-                        <Link className="text-button" to={`/members/${member.id}/edit`}>
-                          Ubah
-                        </Link>
-                        <button
-                          className="text-button delete-button"
-                          type="button"
-                          onClick={() => deleteMember(member)}
-                          disabled={busyId === member.id}
-                        >
-                          {busyId === member.id ? 'Menghapus...' : 'Hapus'}
-                        </button>
-                      </div>
-                    </td>
+                    {isOwner && (
+                      <td>
+                        <div className="row-actions">
+                          <Link className="text-button" to={`/members/${member.id}/edit`}>
+                            Ubah
+                          </Link>
+                          <button
+                            className="text-button delete-button"
+                            type="button"
+                            onClick={() => deleteMember(member)}
+                            disabled={busyId === member.id}
+                          >
+                            {busyId === member.id ? 'Menghapus...' : 'Hapus'}
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}

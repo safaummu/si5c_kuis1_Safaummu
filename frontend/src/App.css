@@ -431,6 +431,15 @@ tbody tr:last-child td {
   text-decoration: underline;
 }
 
+.login-choice > a.button {
+  margin-top: 12px;
+  text-decoration: none;
+}
+
+.login-choice > a.button-secondary {
+  width: 100%;
+}
+
 .back-link {
   display: inline-block;
   margin-top: 21px;

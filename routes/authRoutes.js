@@ -6,7 +6,8 @@ const authController = require('../controllers/authController');
 const { authenticate } = require('../middlewares/auth');
 
 router.post('/register', authController.register);
-router.post('/login', authController.login);
+router.post('/login/owner', authController.loginOwner);
+router.post('/login/member', authController.loginMember);
 router.get('/me', authenticate, authController.me);
 
 module.exports = router;

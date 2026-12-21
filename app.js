@@ -14,6 +14,7 @@ const {
 
 const gymMemberRoutes = require('./routes/gymMemberRoutes');
 const authRoutes = require('./routes/authRoutes');
+const userModel = require('./models/userModel');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -44,6 +45,7 @@ app.use(errorHandler);
 
 const startServer = async () => {
   await connectDB();
+  await userModel.ensureOwner();
 
   app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);
