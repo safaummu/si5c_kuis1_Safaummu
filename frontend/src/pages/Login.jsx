@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import api from '../services/api';
+import { useAuth } from '../useAuth';
 
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { login } = useAuth();
   const { role } = useParams();
   const [form, setForm] = useState({
     email: location.state?.email || '',
@@ -19,10 +20,8 @@ function Login() {
     setLoading(true);
 
     try {
-      const response = await api.post(`/auth/login/${role}`, form);
-      localStorage.setItem('gym-members-token', response.data.token);
-      localStorage.setItem('gym-members-role', response.data.user.role);
-      navigate('/', { replace: true });
+      await login(form.email, form.password, role);
+      navigate(location.state?.from?.pathname || '/', { replace: true });
     } catch (requestError) {
       console.error(requestError);
       setError(

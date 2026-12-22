@@ -1,16 +1,78 @@
-# React + Vite
+# 2428240131-frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplikasi React + Vite untuk Gym Members. Frontend dapat memakai REST API lokal atau API serverless pada deployment Vercel yang sama.
 
-Currently, two official plugins are available:
+## Menjalankan lokal
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Salin `.env.example` di root menjadi `.env`, lalu isi MongoDB Atlas/local dan kredensial pemilik. Jangan commit file `.env`.
 
-## React Compiler
+   ```sh
+   npm ci
+   npm run dev
+   ```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+2. Salin `frontend/.env.example` menjadi `frontend/.env`. Konfigurasi bawaan memakai `/api`, yang diteruskan Vite ke API lokal di port 3000.
 
-## Expanding the ESLint configuration
+   ```sh
+   npm ci --prefix frontend
+   npm run dev --prefix frontend
+   ```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+   Buka `http://localhost:5173`. Untuk penggunaan lokal langsung ke API tanpa proxy Vite, `VITE_API_URL=http://localhost:3000` juga dapat dipakai.
+
+## Deploy frontend dan API di Vercel
+
+Konfigurasi root `vercel.json` membangun frontend Vite ke `frontend/dist`, mengarahkan `/api/*` ke Express serverless function, dan mengirim rute frontend lainnya ke React SPA.
+
+1. Push repository ke GitHub, lalu import repository tersebut ke Vercel. Atur **Root Directory** ke root repository (bukan `frontend`); build, install, dan output sudah diatur oleh `vercel.json`.
+2. Tambahkan environment variables di Vercel untuk Production dan Preview:
+   - `MONGO_URI`: connection string database MongoDB Atlas.
+   - `JWT_SECRET`: secret acak yang kuat dan hanya disimpan di Vercel.
+   - `ADMIN_EMAIL` dan `ADMIN_PASSWORD`: kredensial akun pemilik yang akan dibuat/diaktifkan API.
+   - `ADMIN_NAME`: nama pemilik (opsional; default `Pemilik`).
+   - `JWT_EXPIRES_IN`: masa berlaku token (opsional; default `1d`).
+   - `VITE_API_URL`: gunakan `/api` (opsional; ini nilai bawaan).
+   - `VITE_NIM`: NPM yang tampil pada navbar (opsional; ada nilai bawaan).
+   - `CORS_ORIGIN`: hanya perlu diisi jika frontend dan API memakai origin berbeda.
+3. Pastikan akses jaringan MongoDB mengizinkan koneksi dari deployment Vercel. Setelah environment variables disimpan, deploy atau redeploy project.
+
+Jangan masukkan kredensial database, `JWT_SECRET`, atau password pemilik ke kode, GitHub, atau variabel `VITE_*`. Variabel `VITE_*` disertakan ke bundle browser dan bukan tempat menyimpan secret.
+
+## Fitur sesuai materi
+
+- **Kuis 2 — Vite:** struktur React, routing SPA, konfigurasi Vite, `.env`, dan data dari API dengan Axios.
+- **Kuis 3 — Form:** validasi client pada form registrasi dan data member, termasuk state bertingkat `alamat.kota`.
+- **Tugas 4 — Axios & JWT:** login menyimpan token, Axios mengirim `Authorization: Bearer ...`, `/auth/me` memvalidasi sesi saat aplikasi dibuka, dan sesi dibersihkan saat API menjawab `401`.
+- **CRUD & role:** daftar/detail, tambah, ubah, dan hapus member; tambah/ubah hanya untuk pemilik, sedangkan hapus hanya pemilik (peran pengelola/admin). Anggota hanya dapat melihat data.
+- NPM ditampilkan di navbar pada setiap halaman untuk keperluan screenshot.
+
+## Matriks akses
+
+| Aksi | Anggota | Pemilik/Admin |
+| --- | :---: | :---: |
+| Melihat daftar member | Ya | Ya |
+| Menambah dan mengubah member | Tidak | Ya |
+| Menghapus member | Tidak | Ya |
+| Mengajukan dan melihat absensi pribadi | Ya | Tidak |
+| Memverifikasi absensi | Tidak | Ya |
+
+Otorisasi penting juga diperiksa API, bukan hanya dengan menyembunyikan tombol di frontend.
+
+## Pemeriksaan
+
+```sh
+npm run build --prefix frontend
+npm run lint --prefix frontend
+```
+
+Jangan unggah `.env`, `node_modules/`, atau `dist/` ke repository. `.env.example` hanya berisi konfigurasi nonrahasia.
+
+## Referensi materi
+
+- [React — Pertemuan 1–6](https://rachmat-nur.gitbook.io/express/react/pertemuan-1.md)
+- [React — Form dan CRUD](https://rachmat-nur.gitbook.io/express/react/pertemuan-5.md)
+- [React — Build dan konfigurasi produksi](https://rachmat-nur.gitbook.io/express/react/pertemuan-6.md)
+- [JWT — otorisasi berbasis peran](https://rachmat-nur.gitbook.io/express/autentikasi-stateless-dengan-jwt-and-keamanan-api/02-keamanan/05-otorisasi-berbasis-peran.md)
+- [RESTful API — praktik CRUD](https://rachmat-nur.gitbook.io/express/restful-api/04-praktik-crud.md)
+- [CORS](https://rachmat-nur.gitbook.io/express/middleware-and-konfigurasi-backend/02-konfigurasi-backend/01-cors.md)
+- [Environment variable](https://rachmat-nur.gitbook.io/express/middleware-and-konfigurasi-backend/02-konfigurasi-backend/02-environment-variable.md)

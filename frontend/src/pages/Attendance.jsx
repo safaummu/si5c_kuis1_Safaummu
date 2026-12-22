@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import { useAuth } from '../useAuth';
 
 const todayJakarta = () => {
   const parts = new Intl.DateTimeFormat('en', {
@@ -501,7 +502,8 @@ function OwnerAttendance() {
 }
 
 function Attendance() {
-  const isOwner = localStorage.getItem('gym-members-role') === 'owner';
+  const { hasRole } = useAuth();
+  const isOwner = hasRole('owner');
   return isOwner ? <OwnerAttendance /> : <MemberAttendance />;
 }
 

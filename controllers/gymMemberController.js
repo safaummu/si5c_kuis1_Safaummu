@@ -177,9 +177,7 @@ exports.remove = async (req, res, next) => {
 
     await userModel.unlinkGymMember(member._id);
 
-    res.json({
-      message: 'Anggota berhasil dihapus'
-    });
+    res.status(204).send();
   } catch (error) {
     next(error);
   }

@@ -20,11 +20,14 @@ const migrateMembershipExpiry = require('./utils/migrateMembershipExpiry');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+let initialization;
 
 app.use(logger);
 
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || 'http://localhost:5173'
+  origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(express.json());
@@ -46,17 +49,33 @@ app.use('/gym-members', gymMemberRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const startServer = async () => {
-  await connectDB();
-  await migrateMembershipExpiry();
-  await userModel.ensureOwner();
+const initializeApp = () => {
+  if (!initialization) {
+    initialization = (async () => {
+      await connectDB();
+      await migrateMembershipExpiry();
+      await userModel.ensureOwner();
+    })().catch((error) => {
+      initialization = null;
+      throw error;
+    });
+  }
 
-  app.listen(PORT, () => {
+  return initialization;
+};
+
+const startServer = async () => {
+  await initializeApp();
+  return app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);
   });
 };
 
-startServer().catch((error) => {
-  console.error('Server gagal dijalankan:', error.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  startServer().catch((error) => {
+    console.error('Server gagal dijalankan:', error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { app, initializeApp };

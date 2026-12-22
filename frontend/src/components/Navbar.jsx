@@ -1,14 +1,15 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../useAuth';
 
 function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const role = localStorage.getItem('gym-members-role');
-  const isLoggedIn = Boolean(localStorage.getItem('gym-members-token') && role);
+  const { user, logout, loading } = useAuth();
+  const role = user?.role;
+  const isLoggedIn = Boolean(user);
 
-  const logout = () => {
-    localStorage.removeItem('gym-members-token');
-    localStorage.removeItem('gym-members-role');
+  const handleLogout = () => {
+    logout();
     navigate(role === 'owner' ? '/login/owner' : '/login/member');
   };
 
@@ -17,7 +18,12 @@ function Navbar() {
       <Link to="/" className="navbar-brand" aria-label="Gym Members, beranda">
         <span className="navbar-logo" aria-hidden="true">G</span>
         <span className="navbar-brand-name">Gym Members</span>
-        <span className="navbar-owner-name">Safa Ummu Najwa · 2428240131</span>
+        <span className="navbar-owner-name">
+          <span>Safa Ummu Najwa</span>
+          <span className="navbar-nim">
+            NPM {import.meta.env.VITE_NIM || '2428240131'}
+          </span>
+        </span>
       </Link>
 
       <nav className="navbar-links" aria-label="Navigasi utama">
@@ -32,11 +38,11 @@ function Navbar() {
             <span className="navbar-caption">
               {role === 'owner' ? 'Pemilik' : 'Anggota'}
             </span>
-            <button className="nav-action" type="button" onClick={logout}>
+            <button className="nav-action" type="button" onClick={handleLogout}>
               Keluar
             </button>
           </>
-        ) : (
+        ) : !loading && (
           <>
             <Link
               className={location.pathname === '/login/owner' ? 'nav-action nav-action-active' : 'nav-action'}

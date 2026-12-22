@@ -1,5 +1,5 @@
 
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import Navbar from './components/Navbar';
 import MemberList from './pages/MemberList';
@@ -7,19 +7,30 @@ import Register from './pages/Register';
 import AddMember from './pages/AddMember';
 import Login from './pages/Login';
 import Attendance from './pages/Attendance';
+import { useAuth } from './useAuth';
 
 import './App.css';
 
 function RequireRole({ roles, children }) {
   const location = useLocation();
-  const token = localStorage.getItem('gym-members-token');
-  const role = localStorage.getItem('gym-members-role');
+  const { user, loading, error } = useAuth();
 
-  if (!token || !role) {
+  if (loading) {
+    return <main className="page-content"><p className="message">Memeriksa sesi login...</p></main>;
+  }
+
+  if (!user) {
+    if (error) {
+      return (
+        <main className="page-content">
+          <p className="message error" role="alert">{error}</p>
+        </main>
+      );
+    }
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  if (!roles.includes(role)) {
+  if (!roles.includes(user.role)) {
     return <Navigate to="/login/member" replace />;
   }
 
@@ -28,7 +39,7 @@ function RequireRole({ roles, children }) {
 
 function App() {
   return (
-    <BrowserRouter>
+    <>
       <Navbar />
 
       <Routes>
@@ -69,7 +80,7 @@ function App() {
         <Route path="/login/:role" element={<Login />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </BrowserRouter>
+    </>
   );
 }
 

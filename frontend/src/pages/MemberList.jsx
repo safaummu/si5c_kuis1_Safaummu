@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../useAuth';
 
 const loadErrorMessage = (requestError) =>
   requestError.response?.data?.message ||
@@ -18,7 +19,8 @@ const formatDate = (date) => {
 
 function MemberList() {
   const location = useLocation();
-  const isOwner = localStorage.getItem('gym-members-role') === 'owner';
+  const { hasRole, user } = useAuth();
+  const isOwner = hasRole('owner');
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -97,19 +99,22 @@ function MemberList() {
     <main className="page-content">
       <section className="dashboard-welcome">
         <div className="welcome-copy">
-          <span className="welcome-eyebrow">
-            {new Intl.DateTimeFormat('id-ID', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric'
-            }).format(new Date())}
-          </span>
-          <h1>Selamat datang, {isOwner ? 'Safa' : 'Anggota'}.</h1>
+          <div className="welcome-topline">
+            <span className="welcome-eyebrow">
+              {new Intl.DateTimeFormat('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+              }).format(new Date())}
+            </span>
+            <span className="welcome-live"><i /> {isOwner ? 'OWNER DASHBOARD' : 'MEMBER AREA'}</span>
+          </div>
+          <h1>Selamat datang, {isOwner ? 'Safa' : user?.nama?.split(' ')[0] || 'Anggota'}.</h1>
           <p>
             {isOwner
-              ? 'Pantau aktivitas gym dan kelola data anggota dari satu tempat.'
-              : 'Temukan informasi keanggotaan gym dengan mudah.'}
+              ? 'Semua aktivitas dan data anggota, tertata dalam satu ruang.'
+              : 'Senang melihatmu kembali. Siap bergerak lebih sehat hari ini?'}
           </p>
           {isOwner && (
             <Link className="welcome-action" to="/members/new">
@@ -120,7 +125,8 @@ function MemberList() {
         <div className="welcome-art" aria-hidden="true">
           <span className="art-ring art-ring-one" />
           <span className="art-ring art-ring-two" />
-          <span className="art-figure">G</span>
+          <span className="art-figure">GM</span>
+          <span className="art-caption">MOVE<br />BETTER</span>
         </div>
       </section>
 
