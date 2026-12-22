@@ -32,6 +32,15 @@ app.use(cors({
 
 app.use(express.json());
 
+app.use(async (req, res, next) => {
+  try {
+    await initializeApp();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get('/', (req, res) => {
   res.json({
     message: 'RESTful API Gym Members berjalan',
@@ -40,11 +49,11 @@ app.get('/', (req, res) => {
 });
 
 // Route autentikasi User
-app.use('/auth', authRoutes);
-app.use('/attendance', attendanceRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/attendance', attendanceRoutes);
 
 // Route data Member Gym
-app.use('/gym-members', gymMemberRoutes);
+app.use('/api/gym-members', gymMemberRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
@@ -78,4 +87,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, initializeApp };
+module.exports = app;

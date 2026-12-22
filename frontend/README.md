@@ -11,20 +11,20 @@ Aplikasi React + Vite untuk Gym Members. Frontend dapat memakai REST API lokal a
    npm run dev
    ```
 
-2. Salin `frontend/.env.example` menjadi `frontend/.env`. Konfigurasi bawaan memakai `/api`, yang diteruskan Vite ke API lokal di port 3000.
+2. Salin `frontend/.env.example` menjadi `frontend/.env`. Konfigurasi bawaan memakai `/api`, yang diteruskan Vite ke Express lokal di port 3000.
 
    ```sh
    npm ci --prefix frontend
    npm run dev --prefix frontend
    ```
 
-   Buka `http://localhost:5173`. Untuk penggunaan lokal langsung ke API tanpa proxy Vite, `VITE_API_URL=http://localhost:3000` juga dapat dipakai.
+   Buka `http://localhost:5173`. Vite meneruskan `/api/*` tanpa mengubah prefix, sesuai rute API Express.
 
 ## Deploy frontend dan API di Vercel
 
-Konfigurasi root `vercel.json` membangun frontend Vite ke `frontend/dist`, mengarahkan `/api/*` ke Express serverless function, dan mengirim rute frontend lainnya ke React SPA.
+Konfigurasi root `vercel.json` mendefinisikan dua Vercel Services: `app` untuk Express dan `frontend` untuk Vite. Rute publik `/api/*` diarahkan ke Express; rute lain diarahkan ke frontend React.
 
-1. Push repository ke GitHub, lalu import repository tersebut ke Vercel. Atur **Root Directory** ke root repository (bukan `frontend`); build, install, dan output sudah diatur oleh `vercel.json`.
+1. Push repository ke GitHub, lalu import repository tersebut ke Vercel. Atur **Root Directory** ke root repository (bukan `frontend`); build masing-masing service dideteksi dari framework dan root yang tertera di `vercel.json`.
 2. Tambahkan environment variables di Vercel untuk Production dan Preview:
    - `MONGO_URI`: connection string database MongoDB Atlas.
    - `JWT_SECRET`: secret acak yang kuat dan hanya disimpan di Vercel.
@@ -35,6 +35,8 @@ Konfigurasi root `vercel.json` membangun frontend Vite ke `frontend/dist`, menga
    - `VITE_NIM`: NPM yang tampil pada navbar (opsional; ada nilai bawaan).
    - `CORS_ORIGIN`: hanya perlu diisi jika frontend dan API memakai origin berbeda.
 3. Pastikan akses jaringan MongoDB mengizinkan koneksi dari deployment Vercel. Setelah environment variables disimpan, deploy atau redeploy project.
+
+Frontend memanggil `/api/*` dari browser melalui rewrite publik, jadi tidak ada service binding antar-service yang diperlukan. Jika nanti kode server-side satu service memanggil service Vercel lain secara langsung, tambahkan binding pada service pemanggil; jangan gunakan binding URL saat build Vite.
 
 Jangan masukkan kredensial database, `JWT_SECRET`, atau password pemilik ke kode, GitHub, atau variabel `VITE_*`. Variabel `VITE_*` disertakan ke bundle browser dan bukan tempat menyimpan secret.
 
